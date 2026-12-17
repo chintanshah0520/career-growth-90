@@ -1,0 +1,26 @@
+-- Session 5 self-study (notes closed)
+-- Q1 (decision): Orders has indexes (1) OrderDate, (2) OrderDate+CustomerID, (3) CustomerID.
+--    PostgreSQL: (1) order_date, (2) order_date+customer_id, (3) customer_id.
+--    Which ONE do you drop first, and why?
+--
+-- Answer: Drop index 1 (order_date alone). Index 2's first key is order_date,
+-- so it covers every query index 1 can serve, the same way. The optimizer
+-- picks ONE index per table access, so keeping both gives no read benefit;
+-- it only doubles write maintenance (every INSERT/DELETE, and every UPDATE
+-- of order_date, maintains both indexes — measured: 5,000+ logical reads
+-- with both vs 20 without in SQL Server; Buffers hit 4753 vs 2038 in
+-- PostgreSQL).
+
+-- Q2 (scenario): "The orders report took 2 seconds Monday, today 40 seconds,
+--    nobody changed the code." First 5 checks, in order.
+-- Engine: SQL Server (database Northwind, table dbo.Orders)
+--
+-- 1. Check plan — actual execution plan (Ctrl+M): seek or scan, estimated
+--    vs actual rows, which operator has the highest cost.
+-- 2. Check data change — did records get inserted/updated/deleted, volume
+--    or distribution changed?
+-- 3. Check statistics — are they up to date? Estimated vs actual rows;
+--    refresh with UPDATE STATISTICS if stale.
+-- 4. Check index — was an index dropped, added, or changed? Duplicate
+--    index created?
+-- 5. Check table structure change — columns/types changed?
