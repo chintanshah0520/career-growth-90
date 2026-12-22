@@ -1,0 +1,22 @@
+-- ===== Session 11 Self-Study =====
+
+-- Q1: What is a transaction? What does COMMIT do?
+--     What does ROLLBACK do? Why did Window 2 wait?
+--
+-- A1: Transaction is a group of statements treated as one unit:
+--     all succeed together or all undo together.
+--     COMMIT saves the transaction permanently and releases locks.
+--     ROLLBACK reverts the transaction and releases locks.
+--     Window 2 waited because Window 1 held an exclusive lock
+--     on Products row ProductID = 1.
+
+-- Q2: Report is stuck. One session is blocking five others.
+--     Write the 3 checks first, in order. Engine: SQL Server.
+--
+-- A2: 1. Find the blocker:
+--        EXEC sp_who2;  (BlkBy column)
+--        sys.dm_exec_requests (blocking_session_id)
+--     2. Why is it still running? Open transaction?
+--        DBCC INPUTBUFFER(<blocker session id>);
+--     3. How long waiting, who owns it?
+--        Contact owner before any KILL. Never kill first.
