@@ -1,0 +1,4 @@
+-- Q1: Pick isolation level
+-- (a) Dashboard every minute: Read Committed, stale acceptable, refresh fixes.
+-- (b) Money transfer: Serializable, correctness over speed.
+-- (c) Same total twice: Repeatable Read / Snapshot, stable reads.
