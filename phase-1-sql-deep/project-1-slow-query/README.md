@@ -33,3 +33,14 @@ needs few rows — selectivity first, covering index second. On Northwind's
 830 orders the scan is already cheap, so the honest proof is the plan shape
 change (scans + hash joins to all seeks), which is what would matter at
 larger scale.
+
+## 5. Fix 2 and final after result
+- Covering index `ix_od_cover ON [Order Details](OrderID) INCLUDE (Quantity)`:
+  Order Details reads 145 -> 144, cost 54% -> 45%.
+- Final run Session 13: reads same, no change.
+  178 rows, all seeks, reads Orders 1 / Customers 144 / Order Details 144.
+  Full detail in after.md.
+
+## 6. Lessons
+1. Selectivity first, covering index second.
+2. INCLUDE columns are not ordered; only key columns give sort order.
