@@ -1,0 +1,37 @@
+## Week 2 additions (Sessions 8-14, proved)
+
+### Sargable filters
+- YEAR(OrderDate)=1997 and range >= '1997-01-01' AND < '1998-01-01' gave same scan at 408/830 rows (49%): selectivity decides, not function alone.
+- Range form can use index when selective; function on column normally cannot seek.
+- DATEDIFF rewrite: > not >= boundary matters. Test boundary row.
+
+### Window functions
+- Window keeps all rows; GROUP BY collapses rows.
+- SUM(x) OVER (PARTITION BY customer ORDER BY OrderDate, OrderID ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) = running total per customer, oldest first.
+- ORDER BY inside OVER makes aggregate running. Remove it for partition total/average on every row.
+- Default frame with ORDER BY = RANGE UNBOUNDED PRECEDING TO CURRENT ROW: tied ORDER BY values (peers) all included together, same running total. ROWS = physical row by row. Write ROWS explicitly for per-order running total; add unique tie-breaker OrderID.
+- RANK() ties share rank, next rank skips. ROW_NUMBER() never ties. DENSE_RANK() ties share, no skip.
+- Window runs after WHERE/GROUP BY/HAVING, before final ORDER BY. Cannot filter window result in same WHERE; wrap in CTE/subquery.
+- Self-join running total grows square; window = one pass + sort.
+
+### CTE
+- CTE = named step, readability. Same plan as nested version normally.
+- Plan can change: recursive CTE, reused CTE (SQL Server may compute each use; PG MATERIALIZED forces once), data-modifying CTE.
+- AVG bug pattern: average of totals needs AVG(Total), not AVG(Quantity). Integer AVG: AVG(x*1.0) / AVG(x::numeric).
+- Above-average pattern: CTE totals, then WHERE total > (SELECT AVG(total) FROM cte).
+- HAVING filters groups after aggregation; WHERE filters rows before. ORDER BY Total DESC = biggest first.
+
+### Index design (whole definitions matter)
+- Key columns: seek + order. INCLUDE columns: stored in leaf, covering only, NOT ordered.
+- IX_Orders_CustomerID ON Orders(CustomerID) INCLUDE(OrderDate,Freight): VINET query seek, no lookup, Sort stays.
+- IX_Orders_CustomerID_OrderDate ON Orders(CustomerID,OrderDate): seek, OrderDate order free, no Sort, no lookup. OrderID in leaf as clustered key.
+- Equality column first, then range/order column: (CustomerID, OrderDate).
+- Covering index cost: write maintenance + storage. Duplicate index = pure write cost.
+- Germany 122/830: no ShipCountry index + low selectivity + lookups = scan+sort correct choice.
+- PG whole definitions: orders_pkey (order_id) unique; idx_orders_order_date (order_date); idx_orders_customer_id (customer_id) INCLUDE(order_date,freight).
+- Check definition SQL: sys.indexes+sys.index_columns join. PG: SELECT indexname,indexdef FROM pg_indexes WHERE tablename='orders';
+
+### Plans
+- HashAggregate + Seq Scan right when all rows needed for GROUP BY totals (P5: 830 rows, 14 groups).
+- Estimate vs actual rows far apart = statistics stale / skew. Update stats, check histogram.
+- Logical reads / Buffers compare same query; cost % is relative, rises for other operators when one improves.
