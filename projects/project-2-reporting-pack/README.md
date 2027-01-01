@@ -20,3 +20,19 @@ Report 3 top employee: Margaret Peacock, 156 orders, 18.80%.
 Allow Nulls true for all Olist CSV columns during load.
 Geolocation NULL lat 1,336, NULL lng 3.
 Products numeric columns INT, not smallint.
+
+## Reports completed Session 24
+Report 4: Products never ordered, LEFT JOIN and NOT EXISTS, both engines.
+Report 5: Monthly totals with running total, both engines.
+Report 6: Top customer per ShipCountry with RANK, both engines.
+
+## Results Session 24
+Report 4 result: 0 rows both engines.
+Report 5 last row: May 1998 month 18,333.63, running 1,265,793.04.
+Report 6 result: 21 rows both engines. Austria top ERNSH, 104,874.98.
+
+## Engine notes
+SQL Server plan window work: Segment and Sequence Project.
+PostgreSQL plan window work: WindowAgg.
+Date parts: SQL Server YEAR/MONTH, PostgreSQL EXTRACT.
+Names: SQL Server [Order Details], PostgreSQL order_details.
